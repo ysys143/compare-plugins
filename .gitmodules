@@ -1,0 +1,12 @@
+[submodule "claude-plugins"]
+	path = claude-plugins
+	url = https://github.com/corca-ai/claude-plugins
+[submodule "oh-my-claudecode"]
+	path = oh-my-claudecode
+	url = https://github.com/yeachan-heo/oh-my-claudecode
+[submodule "gstack"]
+	path = gstack
+	url = https://github.com/garrytan/gstack
+[submodule "get-shit-done"]
+	path = get-shit-done
+	url = https://github.com/gsd-build/get-shit-done
