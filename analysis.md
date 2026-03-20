@@ -1181,6 +1181,30 @@ CWF/OMC/gstack/GSD 4개 도구가 공통적으로 다루는 문제들:
 
 다른 4개 도구는 "워크플로우 프레임워크"지만 Beads는 "태스크 메모리 인프라"다. 4개 도구 중 어느 것과도 병행 사용 가능하며, 특히 GSD의 `.planning/` 마크다운 방식을 SQL 그래프로 대체하는 용도로 적합하다. 멀티에이전트 환경에서 태스크 클레임 충돌이 문제라면 Beads가 유일한 해법이다.
 
+### 10.7 CWF + OMC 스택에 Beads를 추가할 필요가 있는가
+
+**결론: 대부분의 경우 불필요하다.**
+
+CWF+OMC 스택이 이미 커버하는 영역과 Beads의 겹침이 크다:
+
+| 필요 | CWF+OMC 현재 해법 | Beads가 추가하는 것 |
+|------|------------------|-------------------|
+| 태스크 추적 | OMC TodoWrite/TodoRead | Dolt SQL 그래프 |
+| 컨텍스트 복구 | CWF SessionStart + OMC PreCompact (자동) | `bd prime` (수동) |
+| 진행 상태 영속화 | OMC notepad + CWF cwf-state.yaml | 태스크 그래프 |
+| 멀티에이전트 조율 | OMC team 모드 (파일 기반 mailbox) | `bd --claim` (DB 레벨 원자성) |
+
+**Beads가 진짜 유의미한 경우는 하나다:** OMC `ultrawork`/`team` 모드로 **5개 이상 에이전트를 동시에 동일 태스크 풀에서 작업**할 때. OMC의 파일 기반 task queue는 동시 클레임 충돌 가능성이 있으나, `bd --claim`은 Dolt DB 레벨에서 원자성을 보장한다.
+
+그 외 시나리오:
+- **단독 개발자 순차 세션**: OMC notepad priority 섹션으로 `bd prime`을 대체 가능. 오버헤드 대비 이득 없음.
+- **Memory decay**: 단기/중기 프로젝트라면 불필요. 수개월 이상 장기 프로젝트에서 태스크 수백 개가 쌓일 때 유효.
+- **Dolt sync**: 혼자 쓰거나 OMC team 모드로 충분한 경우 불필요.
+
+**추가 비용:** Go 바이너리 + Dolt 의존성 + `bd` 커맨드 체계 학습 + 컴팩션마다 `bd prime` 수동 실행 + OMC Todo와 Beads 태스크 중 어느 것을 정답으로 쓸지 결정 필요 (두 개 혼용 시 혼란).
+
+**권고:** 대규모 병렬 에이전트 실행이 메인 워크플로우라면 도입 검토. 그렇지 않으면 CWF+OMC만으로 충분하다.
+
 ---
 
 *분석 기준일: 2026-03-20 | 서브레포: claude-plugins/, oh-my-claudecode/, gstack/, get-shit-done/, beads/*
