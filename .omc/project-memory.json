@@ -1,0 +1,142 @@
+{
+  "version": "1.0.0",
+  "lastScanned": 1773989471063,
+  "projectRoot": "/Users/jaesolshin/Documents/GitHub/compare-plugins",
+  "techStack": {
+    "languages": [],
+    "frameworks": [],
+    "packageManager": null,
+    "runtime": null
+  },
+  "build": {
+    "buildCommand": null,
+    "testCommand": null,
+    "lintCommand": null,
+    "devCommand": null,
+    "scripts": {}
+  },
+  "conventions": {
+    "namingStyle": null,
+    "importStyle": null,
+    "testPattern": null,
+    "fileOrganization": null
+  },
+  "structure": {
+    "isMonorepo": false,
+    "workspaces": [],
+    "mainDirectories": [],
+    "gitBranches": null
+  },
+  "customNotes": [],
+  "directoryMap": {
+    "claude-plugins": {
+      "path": "claude-plugins",
+      "purpose": null,
+      "fileCount": 19,
+      "lastAccessed": 1773989471057,
+      "keyFiles": [
+        "AGENTS.md",
+        "AI_NATIVE_PRODUCT_TEAM.ko.md",
+        "AI_NATIVE_PRODUCT_TEAM.md",
+        "CLAUDE.md",
+        "CLAUDE.provenance.yaml"
+      ]
+    },
+    "get-shit-done": {
+      "path": "get-shit-done",
+      "purpose": null,
+      "fileCount": 10,
+      "lastAccessed": 1773989471057,
+      "keyFiles": [
+        "CHANGELOG.md",
+        "LICENSE",
+        "README.md",
+        "README.zh-CN.md",
+        "SECURITY.md"
+      ]
+    },
+    "gstack": {
+      "path": "gstack",
+      "purpose": null,
+      "fileCount": 18,
+      "lastAccessed": 1773989471058,
+      "keyFiles": [
+        "AGENTS.md",
+        "ARCHITECTURE.md",
+        "BROWSER.md",
+        "CHANGELOG.md",
+        "CLAUDE.md"
+      ]
+    },
+    "oh-my-claudecode": {
+      "path": "oh-my-claudecode",
+      "purpose": null,
+      "fileCount": 28,
+      "lastAccessed": 1773989471058,
+      "keyFiles": [
+        "AGENTS.md",
+        "CHANGELOG.md",
+        "CLAUDE.md",
+        "LICENSE",
+        "README.de.md"
+      ]
+    }
+  },
+  "hotPaths": [
+    {
+      "path": "analysis.md",
+      "accessCount": 26,
+      "lastAccessed": 1773990950941,
+      "type": "file"
+    },
+    {
+      "path": "README.md",
+      "accessCount": 6,
+      "lastAccessed": 1773991049573,
+      "type": "file"
+    },
+    {
+      "path": "claude-plugins/plugins/cwf/hooks/hooks.json",
+      "accessCount": 1,
+      "lastAccessed": 1773989524967,
+      "type": "file"
+    },
+    {
+      "path": "oh-my-claudecode/hooks/hooks.json",
+      "accessCount": 1,
+      "lastAccessed": 1773989525513,
+      "type": "file"
+    },
+    {
+      "path": "claude-plugins/plugins/cwf/hooks/scripts/compact-context.sh",
+      "accessCount": 1,
+      "lastAccessed": 1773989598169,
+      "type": "file"
+    },
+    {
+      "path": "oh-my-claudecode/scripts/project-memory-session.mjs",
+      "accessCount": 1,
+      "lastAccessed": 1773989598530,
+      "type": "file"
+    },
+    {
+      "path": "oh-my-claudecode/src/hooks/project-memory/formatter.ts",
+      "accessCount": 1,
+      "lastAccessed": 1773989603744,
+      "type": "file"
+    },
+    {
+      "path": "oh-my-claudecode/src/hooks/project-memory/index.ts",
+      "accessCount": 1,
+      "lastAccessed": 1773989604012,
+      "type": "file"
+    },
+    {
+      "path": "idea.md",
+      "accessCount": 1,
+      "lastAccessed": 1773989860609,
+      "type": "file"
+    }
+  ],
+  "userDirectives": []
+}

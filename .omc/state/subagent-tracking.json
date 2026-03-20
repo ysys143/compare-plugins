@@ -1,0 +1,17 @@
+{
+  "agents": [
+    {
+      "agent_id": "a2b7a55cb04792a4e",
+      "agent_type": "oh-my-claudecode:executor",
+      "started_at": "2026-03-20T07:10:49.370Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-03-20T07:16:08.131Z",
+      "duration_ms": 318761
+    }
+  ],
+  "total_spawned": 1,
+  "total_completed": 1,
+  "total_failed": 0,
+  "last_updated": "2026-03-20T07:16:08.233Z"
+}

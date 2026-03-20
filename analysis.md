@@ -1,6 +1,6 @@
 # Claude Code Plugin 교차 비교분석
 
-> 분석 대상: CWF (claude-plugins), OMC (oh-my-claudecode), gstack, GSD (get-shit-done)
+> 분석 대상: CWF (claude-plugins), OMC (oh-my-claudecode), gstack, GSD (get-shit-done), Beads
 > 분석 방식: 공통 문제 영역별 4개 도구의 해법 비교
 > 분석일: 2026-03-20
 
@@ -23,18 +23,18 @@
 
 ## 1. 한눈에 보기
 
-| | CWF | OMC | gstack | GSD |
-|-|-----|-----|--------|-----|
-| **핵심 은유** | 거버넌스 레이어 | 오케스트레이터 | 소프트웨어 팩토리 | 파이프라인 엔진 |
-| **Context 보존 방식** | SessionStart 훅 자동 주입 | PreCompact 훅 + 다중 레이어 | 없음 (수동) | pause/resume 수동 핸드오프 |
-| **계획 검증 단계** | 1단계 (증거 기반 plan) | 3단계 (Planner/Architect/Critic) | 3단계 역할 분리 (CEO/Eng/Design) | 3단계 (discuss/plan/execute) |
-| **병렬화 방식** | 2-lane research 병렬 | Unlimited (ultrawork) | Sprint 병렬 (Conductor) | Wave 기반 (depends_on) |
-| **훅 수** | 8개 훅 포인트 (shell) | 11개 훅 포인트 (Node.js) | 없음 (skill 내장) | 4개 훅 (JS) |
-| **코드 리뷰 방식** | 6-reviewer 병렬 (내/외부 혼합) | verifier 에이전트 (증거 기반) | 2-pass + WTF-likelihood | 없음 (advisory) |
-| **외부 AI** | Codex + Gemini (review slot) | Codex + Gemini (tmux/team) | Codex (review/challenge/consult) | 없음 (Claude 전용) |
-| **상태 저장 포맷** | YAML + TSV + JSON | JSON + SQLite + Markdown | JSON (daemon only) | Markdown + JSON |
-| **Git 추적 여부** | gitignored | gitignored | gitignored | **committed** |
-| **스킬 검증** | CORCA 게이트 (deterministic) | frontmatter 스키마 | LLM-judge E2E eval | 없음 |
+| | CWF | OMC | gstack | GSD | Beads |
+|-|-----|-----|--------|-----|-------|
+| **핵심 은유** | 거버넌스 레이어 | 오케스트레이터 | 소프트웨어 팩토리 | 파이프라인 엔진 | 그래프 태스크 DB |
+| **Context 보존 방식** | SessionStart 훅 자동 주입 | PreCompact 훅 + 다중 레이어 | 없음 (수동) | pause/resume 수동 핸드오프 | `bd prime` (PostCompact 재주입) + 2-tier memory decay |
+| **계획 검증 단계** | 1단계 (증거 기반 plan) | 3단계 (Planner/Architect/Critic) | 3단계 역할 분리 (CEO/Eng/Design) | 3단계 (discuss/plan/execute) | 없음 (태스크 트래커, 플래너 아님) |
+| **병렬화 방식** | 2-lane research 병렬 | Unlimited (ultrawork) | Sprint 병렬 (Conductor) | Wave 기반 (depends_on) | `bd ready` + `bd --claim` (원자적 태스크 클레임) |
+| **훅 수** | 8개 훅 포인트 (shell) | 11개 훅 포인트 (Node.js) | 없음 (skill 내장) | 4개 훅 (JS) | git hooks 2개 (pre-commit, post-merge) + MCP |
+| **코드 리뷰 방식** | 6-reviewer 병렬 (내/외부 혼합) | verifier 에이전트 (증거 기반) | 2-pass + WTF-likelihood | 없음 (advisory) | `bd doctor` (워크플로우 무결성만) |
+| **외부 AI** | Codex + Gemini (review slot) | Codex + Gemini (tmux/team) | Codex (review/challenge/consult) | 없음 (Claude 전용) | 없음 |
+| **상태 저장 포맷** | YAML + TSV + JSON | JSON + SQLite + Markdown | JSON (daemon only) | Markdown + JSON | SQL (Dolt) |
+| **Git 추적 여부** | gitignored | gitignored | gitignored | **committed** | **refs/dolt/data 자동** |
+| **스킬 검증** | CORCA 게이트 (deterministic) | frontmatter 스키마 | LLM-judge E2E eval | 없음 | 없음 |
 
 ---
 
@@ -151,17 +151,36 @@ gstack은 context preservation 훅을 구현하지 않는다. `/retro` 스킬이
 
 ---
 
+### Beads
+
+**트리거:** `bd prime` 수동 실행 (또는 `/bd prime` 커맨드)
+
+**보존 방식 (2가지):**
+
+1. **`bd prime`** — 컴팩션 후 bd 워크플로우 규칙 + 명령어 레퍼런스를 에이전트 컨텍스트에 재주입. "마크다운 TODO 대신 bd를 써라"라는 핵심 규칙 복원.
+
+2. **Memory Decay (semantic compaction):**
+   - Tier 1: 30일+ closed 이슈 -> 시맨틱 압축 (~70% 크기 감소)
+   - Tier 2: 90일+ closed 이슈 -> 초압축 (~95% 크기 감소)
+   - `bd admin compact --dry-run` 미리보기, `--all` 전체 적용
+   - 5 parallel workers, 10 issues/batch
+   - 원본은 Dolt git history에 보존 (`bd restore` 복원 가능)
+
+**접근 방식:** CWF/OMC처럼 세션 상태를 보존하는 게 아니라, 태스크 DB 자체의 크기를 관리해 컨텍스트 소모를 줄이는 방식.
+
+---
+
 ### 비교 요약
 
-| 차원 | CWF | OMC | gstack | GSD |
-|------|-----|-----|--------|-----|
-| **자동화** | [++] (SessionStart 훅) | [++] (PreCompact 훅) | [-] 없음 | [-] 수동만 |
-| **보존 범위** | 세션 상태 + 최근 대화 | 모드 상태 + 프로젝트 메모리 + jobs | 없음 | 실행 상태 (phase/plan/task) |
-| **동시성 안전** | session-worktree map | mutex + debounce | N/A | agent-history 기반 |
-| **one-shot 여부** | 아니오 (누적) | 아니오 (누적) | N/A | 예 (resume 후 삭제) |
-| **복구 대상** | 워크플로우 위치 + 결정 + 대화 | 실행 모드 + TODO + 배경 jobs | N/A | 태스크 진행률 + 블로커 |
+| 차원 | CWF | OMC | gstack | GSD | Beads |
+|------|-----|-----|--------|-----|-------|
+| **자동화** | [++] (SessionStart 훅) | [++] (PreCompact 훅) | [-] 없음 | [-] 수동만 | [-] (수동 prime) |
+| **보존 범위** | 세션 상태 + 최근 대화 | 모드 상태 + 프로젝트 메모리 + jobs | 없음 | 실행 상태 (phase/plan/task) | 태스크 그래프 + 규칙 |
+| **동시성 안전** | session-worktree map | mutex + debounce | N/A | agent-history 기반 | Dolt cell-level merge |
+| **one-shot 여부** | 아니오 (누적) | 아니오 (누적) | N/A | 예 (resume 후 삭제) | 아니오 (누적) |
+| **복구 대상** | 워크플로우 위치 + 결정 + 대화 | 실행 모드 + TODO + 배경 jobs | N/A | 태스크 진행률 + 블로커 | 태스크 그래프 워크플로우 규칙 |
 
-**핵심 차이:** CWF/OMC는 compact를 자동 감지해 컨텍스트를 보존. gstack은 stateless 스프린트 설계로 문제 자체를 우회. GSD는 인간이 명시적으로 pause/resume하는 수동 방식.
+**핵심 차이:** CWF/OMC는 compact를 자동 감지해 컨텍스트를 보존. gstack은 stateless 스프린트 설계로 문제 자체를 우회. GSD는 인간이 명시적으로 pause/resume하는 수동 방식. Beads는 DB 크기 관리로 컨텍스트 소모 자체를 줄이는 방식.
 
 ---
 
@@ -269,16 +288,35 @@ execute-phase:
 
 ---
 
+### Beads
+
+**계획 수립 파이프라인: 없음**
+
+Beads는 플래너가 아닌 태스크 트래커다. 계획 수립, 검증, 인간 게이트 등의 파이프라인이 없다. 대신 계획 수립이 완료된 후의 태스크 관리를 담당:
+
+```bash
+bd create "Implement auth" -p 1 -t feature     # 태스크 생성
+bd dep add bd-b1c2 bd-a1b2                      # 의존성 선언
+bd ready                                         # 실행 가능 태스크 조회
+```
+
+계층적 에픽 구조:
+- `bd-a3f8` (Epic)
+- `bd-a3f8.1` (Task)
+- `bd-a3f8.1.1` (Sub-task)
+
+---
+
 ### 비교 요약
 
-| 차원 | CWF | OMC | gstack | GSD |
-|------|-----|-----|--------|-----|
-| **검증 단계 수** | 1 (증거 확인) | 3 (Planner/Architect/Critic) | 3 (CEO/Eng/Design) | 3 (discuss/plan/execute) |
-| **인간 게이트 수** | 1-2 | 0-2 (모드에 따라) | 3 (각 리뷰마다) | 1-3 (설정에 따라) |
-| **재수정 루프** | 없음 | 최대 5회 (Critic 기반) | 없음 (각 리뷰 독립) | 최대 3회 (plan-checker) |
-| **증거 요구** | [++] hard-fail | [+] Architect 검토 | [-] 없음 | [+] Nyquist validation |
-| **디자인 포함** | [-] | [~] (designer 에이전트) | [++] (전용 스킬) | [+] (UI-SPEC 게이트) |
-| **전문가 프레임워크** | 없음 | 없음 | Bezos/Munger 등 14개 | 없음 |
+| 차원 | CWF | OMC | gstack | GSD | Beads |
+|------|-----|-----|--------|-----|-------|
+| **검증 단계 수** | 1 (증거 확인) | 3 (Planner/Architect/Critic) | 3 (CEO/Eng/Design) | 3 (discuss/plan/execute) | N/A |
+| **인간 게이트 수** | 1-2 | 0-2 (모드에 따라) | 3 (각 리뷰마다) | 1-3 (설정에 따라) | N/A |
+| **재수정 루프** | 없음 | 최대 5회 (Critic 기반) | 없음 (각 리뷰 독립) | 최대 3회 (plan-checker) | N/A |
+| **증거 요구** | [++] hard-fail | [+] Architect 검토 | [-] 없음 | [+] Nyquist validation | N/A |
+| **디자인 포함** | [-] | [~] (designer 에이전트) | [++] (전용 스킬) | [+] (UI-SPEC 게이트) | N/A |
+| **전문가 프레임워크** | 없음 | 없음 | Bezos/Munger 등 14개 | 없음 | N/A |
 
 ---
 
@@ -370,15 +408,44 @@ Wave 3: [Plan F]                    (Wave 2에 의존)
 
 ---
 
+### Beads
+
+**병렬화 단위:** 태스크 (`bd ready` 결과 기반)
+
+**멀티에이전트 병렬 실행 설계:**
+
+```bash
+# 에이전트 A
+bd ready --json          # 실행 가능 태스크 목록 조회
+bd update bd-a1 --claim  # 원자적 클레임 (동시 접근 방지)
+# ... 작업 ...
+bd close bd-a1 "Completed"
+
+# 에이전트 B (동시에)
+bd ready --json          # 다른 태스크 조회
+bd update bd-b2 --claim
+```
+
+**의존성 분석:** `depends_on` 관계 그래프에서 자동으로 "블로커 없는 태스크" 산출. 선언적.
+
+**실패 처리:**
+- `bd doctor` — 고아 이슈(커밋에 ID 있지만 close 안 됨) 감지
+- `bd doctor --fix` — 자동 remediation
+- Dolt: cell-level 3-way merge로 충돌 최소화
+
+**특징:** 4개 도구 중 유일하게 **원자적 태스크 클레임**으로 멀티에이전트 race condition을 DB 레벨에서 방지.
+
+---
+
 ### 비교 요약
 
-| 차원 | CWF | OMC | gstack | GSD |
-|------|-----|-----|--------|-----|
-| **병렬화 단위** | research lane (2개) | 에이전트 태스크 (무제한) | 스프린트 (외부 Conductor) | Wave 내 Plan (무제한) |
-| **의존성 분석** | gap 도메인 분류 | 수동 | 외부 도구 | frontmatter depends_on |
-| **실패 전략** | hard-fail | lightweight verify | N/A | spot-check + 사용자 결정 |
-| **재시도** | 없음 | 3회 루프 감지 후 중단 | N/A | plan-checker 3회 |
-| **상태 공유** | 없음 | team 모드에서 task 공유 | 없음 | STATE.md + wave 순서 |
+| 차원 | CWF | OMC | gstack | GSD | Beads |
+|------|-----|-----|--------|-----|-------|
+| **병렬화 단위** | research lane (2개) | 에이전트 태스크 (무제한) | 스프린트 (외부 Conductor) | Wave 내 Plan (무제한) | 태스크 (`bd ready`) |
+| **의존성 분석** | gap 도메인 분류 | 수동 | 외부 도구 | frontmatter depends_on | Dolt 그래프 (자동) |
+| **실패 전략** | hard-fail | lightweight verify | N/A | spot-check + 사용자 결정 | bd doctor + Dolt merge |
+| **재시도** | 없음 | 3회 루프 감지 후 중단 | N/A | plan-checker 3회 | 없음 |
+| **상태 공유** | 없음 | team 모드에서 task 공유 | 없음 | STATE.md + wave 순서 | Dolt DB (모든 에이전트 공유) |
 
 ---
 
@@ -455,16 +522,34 @@ hooks:
 
 ---
 
+### Beads
+
+**Git 훅 (2개) + MCP + Claude Plugin:**
+
+**Git 훅 (`bd hooks install`):**
+| 훅 | 이벤트 | 동작 |
+|----|--------|------|
+| pre-commit | git commit 전 | 미커밋 Dolt 변경사항 자동 커밋 |
+| post-merge | git merge 후 | 원격 Dolt 변경사항 자동 pull |
+
+**Claude Code 통합 (claude-plugin):**
+- 20+ 슬래시 커맨드: `/bd create`, `/bd ready`, `/bd prime`, `/bd compact`, `/bd show`, `/bd update`, `/bd close` 등
+- MCP 서버: `beads-mcp` (PyPI) — Claude Code에 bd 도구를 MCP 툴로 직접 노출
+
+**Claude Code lifecycle 훅:** 없음 (SessionStart, PreCompact 등 미구현)
+
+---
+
 ### 비교 요약
 
-| 차원 | CWF | OMC | gstack | GSD |
-|------|-----|-----|--------|-----|
-| **훅 수** | 8 포인트 | 11 포인트 | 0 전역 (skill 내장) | 4개 |
-| **언어** | Shell | Node.js | JavaScript (skill YAML) | JavaScript |
-| **캐스케이드** | 없음 | 포인트당 다중 훅 | 없음 | 없음 |
-| **실행 차단** | [++] (삭제 가드, read 가드) | [+] (path 제한) | [+] (freeze scope) | [-] (advisory만) |
-| **PreCompact 훅** | [-] (SessionStart 대신) | [++] | [-] | [-] |
-| **서브에이전트 추적** | [-] | [++] (SubagentStart/Stop) | [-] | [-] |
+| 차원 | CWF | OMC | gstack | GSD | Beads |
+|------|-----|-----|--------|-----|-------|
+| **훅 수** | 8 포인트 | 11 포인트 | 0 전역 (skill 내장) | 4개 | 2 git hooks |
+| **언어** | Shell | Node.js | JavaScript (skill YAML) | JavaScript | Go (CLI) + MCP (Python) |
+| **캐스케이드** | 없음 | 포인트당 다중 훅 | 없음 | 없음 | 없음 |
+| **실행 차단** | [++] (삭제 가드, read 가드) | [+] (path 제한) | [+] (freeze scope) | [-] (advisory만) | [-] |
+| **PreCompact 훅** | [-] (SessionStart 대신) | [++] | [-] | [-] | [-] |
+| **서브에이전트 추적** | [-] | [++] (SubagentStart/Stop) | [-] | [-] | [-] |
 
 ---
 
@@ -556,16 +641,29 @@ CAPACITY 에러 감지 시 즉시 Task fallback (할당량 소진으로 인한 �
 
 ---
 
+### Beads
+
+**워크플로우 무결성 검사 (코드 품질 게이트 아님):**
+
+`bd doctor`:
+- 고아 이슈 감지: git 커밋 메시지에 이슈 ID 있지만 close 안 된 경우
+- DB 상태 검증
+- `bd doctor --fix`: 자동 remediation
+
+**코드 리뷰, 브라우저 테스트, 자동 수정 등의 품질 게이트는 없음.** Beads의 품질 보장 범위는 "태스크 추적 워크플로우의 무결성"이며, 코드 자체의 품질은 다른 도구에 위임.
+
+---
+
 ### 비교 요약
 
-| 차원 | CWF | OMC | gstack | GSD |
-|------|-----|-----|--------|-----|
-| **코드 리뷰** | 6-reviewer 병렬 | verifier 에이전트 | 2-pass + Greptile | [-] 없음 |
-| **자동 수정** | [-] | [-] | [++] AUTO-FIX 분류 | [-] |
-| **브라우저 테스트** | [-] | [~] | [++] 실제 Chromium | [-] |
-| **재시도 전략** | CAPACITY 즉시 fallback | red flag 즉시 거부 | WTF-likelihood + 50 hard cap | plan-checker 3회 |
-| **증거 요구** | [+] 서술형 판정 | [++] fresh 결과 필수 | [+] 브라우저 실증 | [~] 파일 존재 확인 |
-| **자기 규제** | [-] | 3회 동일 에러 중단 | WTF-likelihood | [-] |
+| 차원 | CWF | OMC | gstack | GSD | Beads |
+|------|-----|-----|--------|-----|-------|
+| **코드 리뷰** | 6-reviewer 병렬 | verifier 에이전트 | 2-pass + Greptile | [-] 없음 | [-] 없음 |
+| **자동 수정** | [-] | [-] | [++] AUTO-FIX 분류 | [-] | [-] |
+| **브라우저 테스트** | [-] | [~] | [++] 실제 Chromium | [-] | [-] |
+| **재시도 전략** | CAPACITY 즉시 fallback | red flag 즉시 거부 | WTF-likelihood + 50 hard cap | plan-checker 3회 | bd doctor --fix |
+| **증거 요구** | [+] 서술형 판정 | [++] fresh 결과 필수 | [+] 브라우저 실증 | [~] 파일 존재 확인 | [-] |
+| **자기 규제** | [-] | 3회 동일 에러 중단 | WTF-likelihood | [-] | [-] |
 
 ---
 
@@ -648,16 +746,22 @@ omc ask gemini "question"   # 단발 질문
 
 ---
 
+### Beads
+
+**외부 AI 연동 없음.** 태스크 트래킹 인프라이므로 AI 연동 기능 미포함. MCP 서버(`beads-mcp`)를 통해 Claude Code에 bd 도구를 노출하지만, 이는 Beads가 Claude를 보조 도구로 쓰는 것이 아니라 Claude가 Beads를 도구로 쓰는 방향이다.
+
+---
+
 ### 비교 요약
 
-| 차원 | CWF | OMC | gstack | GSD |
-|------|-----|-----|--------|-----|
-| **지원 외부 AI** | Codex + Gemini | Codex + Gemini | Codex | 없음 |
-| **연동 방식** | Bash exec (stdin/stdout) | tmux 워커 + MCP bridge | Bash exec + JSONL 스트리밍 | N/A |
-| **역할** | 독립 review slot | 병렬 작업 위임 | 독립 검토 + 추론 추적 | N/A |
-| **세션 재개** | [-] | [-] | [++] (session ID 저장) | N/A |
-| **fallback** | [++] (CAPACITY 즉시 전환) | [+] (silent fallback) | [~] (명시적 모드 선택) | N/A |
-| **교차 검증** | [++] (6 reviewer 종합) | [+] (/ccg) | [+] (/codex challenge) | [-] |
+| 차원 | CWF | OMC | gstack | GSD | Beads |
+|------|-----|-----|--------|-----|-------|
+| **지원 외부 AI** | Codex + Gemini | Codex + Gemini | Codex | 없음 | 없음 |
+| **연동 방식** | Bash exec (stdin/stdout) | tmux 워커 + MCP bridge | Bash exec + JSONL 스트리밍 | N/A | N/A |
+| **역할** | 독립 review slot | 병렬 작업 위임 | 독립 검토 + 추론 추적 | N/A | N/A |
+| **세션 재개** | [-] | [-] | [++] (session ID 저장) | N/A | N/A |
+| **fallback** | [++] (CAPACITY 즉시 전환) | [+] (silent fallback) | [~] (명시적 모드 선택) | N/A | N/A |
+| **교차 검증** | [++] (6 reviewer 종합) | [+] (/ccg) | [+] (/codex challenge) | [-] | [-] |
 
 ---
 
@@ -773,17 +877,46 @@ Ring buffer: async 1초 flush, 크래시 시 최대 1초 데이터 손실 허용
 
 ---
 
+### Beads
+
+**위치:** `.beads/` (Dolt DB)
+
+**Dolt 구조:**
+```
+.beads/
+└── beads.db          # Dolt SQL 데이터베이스
+                      # (git refs/dolt/data에 버전 관리)
+```
+
+**Dolt 특성:**
+- SQL 스키마: issues, dependencies, messages, labels 테이블
+- Cell-level 3-way merge — 필드 단위 충돌 해결
+- 네이티브 브랜칭: `bd dolt branch feature-x`
+- 원격 동기화: `bd dolt push/pull` (Dolt Hub 또는 self-hosted)
+- 모든 write 연산이 자동으로 Dolt 커밋 생성 (audit trail)
+
+**Git 추적:** `refs/dolt/data` — 일반 git refs와 분리된 공간에 자동 저장. git push/pull 시 함께 전송.
+
+**Stealth 모드:** `BEADS_DIR=/path/to/.beads bd init --stealth` — git 없이 독립 운영 가능
+
+**Compaction:**
+- Tier 1 (30d+): 시맨틱 압축 ~70%
+- Tier 2 (90d+): 초압축 ~95%
+- 원본은 Dolt history에 보존 (`bd restore` 복원)
+
+---
+
 ### 비교 요약
 
-| 차원 | CWF | OMC | gstack | GSD |
-|------|-----|-----|--------|-----|
-| **저장 위치** | `.cwf/` | `.omc/` | `.gstack/` | `.planning/` |
-| **주 포맷** | YAML | JSON + SQLite | JSON | Markdown |
-| **Git 추적** | [-] gitignored | [-] gitignored | [-] gitignored | [++] committed |
-| **팀 공유** | [-] 없음 | [+] team 모드 내 | [-] 없음 | [++] 완전 공유 |
-| **동시성** | [-] 단일 세션 | [++] SQLite WAL | [+] atomic write | [-] 없음 |
-| **내구성** | 세션별 | 지속적 | 데몬 생존 동안 | 영구 (git) |
-| **사람 가독성** | [+] YAML | [-] JSON | [-] JSON | [++] Markdown |
+| 차원 | CWF | OMC | gstack | GSD | Beads |
+|------|-----|-----|--------|-----|-------|
+| **저장 위치** | `.cwf/` | `.omc/` | `.gstack/` | `.planning/` | `.beads/` |
+| **주 포맷** | YAML | JSON + SQLite | JSON | Markdown | SQL (Dolt) |
+| **Git 추적** | [-] gitignored | [-] gitignored | [-] gitignored | [++] committed | [++] refs/dolt/data 자동 |
+| **팀 공유** | [-] 없음 | [+] team 모드 내 | [-] 없음 | [++] 완전 공유 | [++] Dolt remote sync |
+| **동시성** | [-] 단일 세션 | [++] SQLite WAL | [+] atomic write | [-] 없음 | [++] cell-level 3-way merge |
+| **내구성** | 세션별 | 지속적 | 데몬 생존 동안 | 영구 (git) | 영구 (Dolt history) |
+| **사람 가독성** | [+] YAML | [-] JSON | [-] JSON | [++] Markdown | [-] SQL |
 
 ---
 
@@ -903,16 +1036,36 @@ allowed-tools: [Read, Bash, Edit]
 
 ---
 
+### Beads
+
+**Claude Code 통합 구조:**
+```
+claude-plugin/
+├── commands/    # 20+ 슬래시 커맨드 (.md 파일)
+├── skills/      # 스킬 디렉토리
+└── agents/      # 에이전트 정의
+```
+
+**MCP 서버:** `pip install beads-mcp` -> Claude Code에 bd 도구를 네이티브 MCP 툴로 노출. 커맨드 없이 직접 함수 호출 방식.
+
+**자동 감지:** Claude Code 플러그인 마켓플레이스 등록. `bd prime` 커맨드로 세션 시작 시 수동 주입.
+
+**품질 검증:** 없음. 커맨드 파일은 순수 마크다운.
+
+**스킬 확장 메커니즘:** 없음 (태스크 트래커이므로 스킬 생성/관리 기능 미포함).
+
+---
+
 ### 비교 요약
 
-| 차원 | CWF | OMC | gstack | GSD |
-|------|-----|-----|--------|-----|
-| **추가 방법** | skeleton + CORCA 게이트 통과 | SKILL.md 작성 | .tmpl 작성 + 빌드 | 커맨드 + 워크플로우 파일 |
-| **자동 감지** | 훅 기반 키워드 | [++] 파일시스템 스캔 | 명시적 호출 | 명시적 호출 |
-| **품질 검증** | [++] deterministic 게이트 | [+] 스키마 검증 | [++] LLM-judge E2E | [-] 없음 |
-| **문서 drift** | 수동 관리 | 수동 관리 | [++] 소스코드 자동 생성 | 수동 관리 |
-| **자동 학습** | [-] | [++] /learner 스킬 | [-] | [-] |
-| **런타임 다양성** | [-] Claude Code 전용 | [-] Claude Code 전용 | [+] Claude/Codex/Cursor 등 | [++] 6개 런타임 |
+| 차원 | CWF | OMC | gstack | GSD | Beads |
+|------|-----|-----|--------|-----|-------|
+| **추가 방법** | skeleton + CORCA 게이트 통과 | SKILL.md 작성 | .tmpl 작성 + 빌드 | 커맨드 + 워크플로우 파일 | 커맨드 .md 작성 |
+| **자동 감지** | 훅 기반 키워드 | [++] 파일시스템 스캔 | 명시적 호출 | 명시적 호출 | 플러그인/MCP |
+| **품질 검증** | [++] deterministic 게이트 | [+] 스키마 검증 | [++] LLM-judge E2E | [-] 없음 | [-] |
+| **문서 drift** | 수동 관리 | 수동 관리 | [++] 소스코드 자동 생성 | 수동 관리 | 수동 |
+| **자동 학습** | [-] | [++] /learner 스킬 | [-] | [-] | [-] |
+| **런타임 다양성** | [-] Claude Code 전용 | [-] Claude Code 전용 | [+] Claude/Codex/Cursor 등 | [++] 6개 런타임 | MCP 지원 모든 클라이언트 |
 
 ---
 
@@ -940,11 +1093,16 @@ allowed-tools: [Read, Bash, Edit]
 - .planning/ 전체 git committed (비기술 이해관계자 공유)
 - 6 런타임 지원 (플랫폼 독립)
 
+**Beads:**
+- 유일한 원자적 태스크 클레임 (`bd --claim`) — DB 레벨 race condition 방지
+- Dolt: SQL + git semantics = cell-level merge, 브랜칭, 원격 동기화
+- 2-tier 시맨틱 memory decay — 태스크 DB 크기 자동 관리
+
 ---
 
 ### 10.2 공통적으로 해결하는 문제 (수렴 영역)
 
-모든 도구가 공통적으로 다루는 문제들:
+CWF/OMC/gstack/GSD 4개 도구가 공통적으로 다루는 문제들:
 
 ```
 1. 계획 수립 품질       — 모두 검증 단계 포함 (1-3 단계)
@@ -956,16 +1114,19 @@ allowed-tools: [Read, Bash, Edit]
 
 특히 **SKILL.md 컨벤션**은 모든 도구가 독립적으로 수렴한 공통 패턴이다. Claude Code 생태계의 사실상 표준(de facto standard)이 되어가고 있다.
 
+**Beads는 이 공통점에 해당하지 않는다.** 계획 수립 파이프라인도, 외부 AI 연동도, SKILL.md 컨벤션도 없다. 다른 카테고리의 도구다.
+
 ---
 
 ### 10.3 접근법의 근본적 차이
 
-| 문제 | CWF | OMC | gstack | GSD |
-|------|-----|-----|--------|-----|
-| Context 손실 | 자동 복구 (훅) | 자동 보존 (훅) | 우회 (stateless) | 수동 핸드오프 |
-| AI 품질 불일치 | 거버넌스 프레임 | 자동 라우팅 | 역할 분리 | 신선 컨텍스트 |
-| 팀 가시성 | 없음 | team 모드 | 없음 | git committed |
-| 반복 오류 | hard-fail | 루프 감지 중단 | WTF-likelihood | plan-checker 3회 |
+| 문제 | CWF | OMC | gstack | GSD | Beads |
+|------|-----|-----|--------|-----|-------|
+| Context 손실 | 자동 복구 (훅) | 자동 보존 (훅) | 우회 (stateless) | 수동 핸드오프 | DB 크기 관리 (memory decay) |
+| AI 품질 불일치 | 거버넌스 프레임 | 자동 라우팅 | 역할 분리 | 신선 컨텍스트 | N/A (범위 외) |
+| 팀 가시성 | 없음 | team 모드 | 없음 | git committed | Dolt remote sync |
+| 반복 오류 | hard-fail | 루프 감지 중단 | WTF-likelihood | plan-checker 3회 | bd doctor --fix |
+| 멀티에이전트 충돌 | 없음 | mutex + debounce | 없음 | 없음 | 원자적 --claim (DB 레벨) |
 
 ---
 
@@ -1012,8 +1173,15 @@ allowed-tools: [Read, Bash, Edit]
 - **팀 전체가 진행상황을 봐야 한다** -> GSD (.planning/ git committed)
 - **벤더 중립이 필요하다** -> GSD (6 런타임)
 - **실행 중 외부 AI 교차 검증이 필요하다** -> CWF (6-reviewer) 또는 gstack (/codex)
+- **멀티에이전트가 태스크를 병렬 실행해야 한다** -> Beads (`bd --claim`)
+- **태스크 이력을 SQL로 쿼리해야 한다** -> Beads (Dolt)
+- **장기 프로젝트에서 태스크 DB가 비대해진다** -> Beads (memory decay)
+
+### 10.6 Beads의 위치
+
+다른 4개 도구는 "워크플로우 프레임워크"지만 Beads는 "태스크 메모리 인프라"다. 4개 도구 중 어느 것과도 병행 사용 가능하며, 특히 GSD의 `.planning/` 마크다운 방식을 SQL 그래프로 대체하는 용도로 적합하다. 멀티에이전트 환경에서 태스크 클레임 충돌이 문제라면 Beads가 유일한 해법이다.
 
 ---
 
-*분석 기준일: 2026-03-20 | 서브레포: claude-plugins/, oh-my-claudecode/, gstack/, get-shit-done/*
+*분석 기준일: 2026-03-20 | 서브레포: claude-plugins/, oh-my-claudecode/, gstack/, get-shit-done/, beads/*
 *소스: 실제 구현 파일 (hooks/, src/, skills/, SKILL.md, ARCHITECTURE.md 등) 직접 분석*

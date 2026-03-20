@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"git log --oneline -3 2>&1 && git status\",\"description\":\"Check git log and status\"}",
+  "error": "Exit code 128\nfatal: 현재 'main' 브랜치에 아직 아무 커밋도 없습니다",
+  "timestamp": "2026-03-20T07:02:09.027Z",
+  "retry_count": 2
+}

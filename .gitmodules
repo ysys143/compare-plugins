@@ -10,3 +10,6 @@
 [submodule "get-shit-done"]
 	path = get-shit-done
 	url = https://github.com/gsd-build/get-shit-done
+[submodule "beads"]
+	path = beads
+	url = https://github.com/steveyegge/beads.git
